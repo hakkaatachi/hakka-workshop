@@ -5,7 +5,7 @@ theme: default
 # like them? see https://unsplash.com/collections/94734566/slidev
 # background: https://cover.sli.dev
 # some information about your slides (markdown enabled)
-title: Welcome to Slidev
+title: Introduction to Embedded Rust
 info: |
   ## Slidev Starter Template
   Presentation slides for developers.
@@ -65,6 +65,155 @@ The last comment block of each slide will be treated as slide notes. It will be 
 <img width="250" src="/c3nav-hakkaatachi.png" />
 
 * I will link the slides from the self-organized session page afterwards
+
+---
+layout: section
+---
+
+# Hello World!
+
+---
+
+# Hello World on a Microcontroller
+
+* I successfully solved my first exercises at [_Rust programming language: An
+  absolute beginner
+  workshop_](https://events.ccc.de/congress/2025/hub/de/event/detail/rust-programming-language-an-absolute-beginner-wor)
+* How do I go embedded from here?
+* Bear with me -- it's not that complicated
+* We need
+    * Some additional components for the already installed Rust toolchain
+    * A "hello world" application for the microcontroller
+    * We need to build this application for the microcontroller target 
+    * We need to flash and run this application
+* Profit!
+
+---
+
+# Hello World: Host Setup
+
+* See [The Rust on ESP Book](https://docs.espressif.com/projects/rust/book/preface.html)
+* Add sources for Rust's standard library and the code generation backend
+  for the microcontroller target to your already installed Rust toolchain
+    ```
+    $ rustup toolchain install stable --component rust-src
+    $ rustup target add riscv32imc-unknown-none-elf
+    ```
+* Install required tool for flashing and running firmware on the
+  microcontroller
+    ```
+    $ cargo install espflash --locked
+    $ cargo install esp-generate --locked
+    ```
+
+---
+
+# Hello World: Application Project Setup
+
+* There is some project setup required
+* Get some help for that
+    * Generate your starting point
+        * With `esp-generate`
+            ```
+            $ esp-generate
+            ```
+        * Answer a bunch of questions
+        * Get a fresh project generated accordingly
+    * Or use an already setup project like the one from our firmware repository
+        ```
+        $ git clone https://github.com/hakkaatachi/hakkaa-firmware.git
+        ```
+
+---
+
+# Hello World: Application Room Tour
+
+```rust {all|4-6|1,10-11,23|12-13|15-17|19|21-22|all}
+#[no_main]
+/// ...
+
+use esp_backtrace as _;
+use esp_hal::clock::CpuClock;
+use esp_hal::main;
+
+// ...
+
+#[main]
+fn main() -> ! {
+    // Initialize logging transport to see log output with espflash.
+    esp_println::logger::init_logger_from_env();
+
+    // Configure the hardware abstraction layer we are running on.
+    let config = esp_hal::Config::default().with_cpu_clock(CpuClock::max());
+    let _peripherals = esp_hal::init(config);
+
+    log::info!("Hello world!");
+
+    // We are required not to return when declaring our entry point with #[main].
+    loop {}
+}
+```
+
+---
+
+# Hello World: Application Room Tour
+
+* The previous slide did not show everything
+* Some project configuration to disable a Rust feature conflicting with the
+  hardware abstraction layer
+    ```rust
+    #![deny(
+        clippy::mem_forget,
+        reason = "mem::forget is generally not safe to do with esp_hal types, especially those \
+        holding buffers for the duration of a data transfer."
+    )]
+    ```
+* Some boilerplate code to play well with the bootloader
+    ```rust
+    // This creates a default app-descriptor required by the esp-idf bootloader.
+    // For more information see: <https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/system/app_image_format.html#application-description>
+    esp_bootloader_esp_idf::esp_app_desc!();
+    ```
+* Yes, there is a second stage bootloader running from flash on this tiny
+  device
+
+---
+
+# Hello World: Running the Application
+
+* With the existing project setup it is as simple as
+    ```
+    $ cargo run
+    [...]
+    INFO - Hello world!
+    ```
+* Profit!
+* Under the hood
+    * Cargo builds the application
+    * Cargo invokes the runner configured in `.cargo/config.toml`
+        ```toml
+        [target.riscv32imc-unknown-none-elf]
+        runner = "espflash flash --monitor --chip esp32c3"
+        ```
+    * The `--monitor` keeps `espflash` in monitor mode after flashing the
+      application which reads and displays debug output from the device
+
+---
+
+# Start from Here
+
+* You have everything you need for tinkering with Rust code on an ESP32-C3
+* Start small
+* Don't hesitate to ask
+* You can find us at the Hakkaatachi assembly
+* Or ask in our Matrix room [#hakkaatachi-39c3:matrix.org](https://matrix.to/#/#hakkaatachi-39c3:matrix.org)
+
+
+---
+layout: section
+---
+
+# Diving Deeper
 
 ---
 
@@ -283,6 +432,23 @@ little different.
 * Runtime support provides executor/scheduling
 
 ---
+layout: section
+---
+
+# Blinky
+
+---
+
+# Blinky
+
+* Seeing `Hello World!` from a microcontroller on your host requires quite some
+  parts along the way to play nice
+* This is almost no effort with an ESP32
+* Can be cumbersome on other devices
+* Therefor the 'hello world' for embedded folks is blinking an LED
+* Typically called Blinky
+
+---
 
 # Blinky time!
 
@@ -310,22 +476,10 @@ async fn main(_spawner: Spawner) -> ! {
 ```
 
 ---
+layout: section
+---
 
-# Logging
-
-* Often you just want some pieces of information from your application
-* The log facade [`log`](https://docs.rs/log/latest/log/) provides generating log output like
-    ```rust
-    let message = "hello";
-    log::info!("Houston, we've got a message: {message}");
-    ```
-* A platform-specific log handler manages filtering and transport
-* For esp-hal, it is initialized via
-    ```rust
-    esp_println::logger::init_logger_from_env();
-    ```
-* This will make log messages appear in the output from the target shown by
-  `espflash`'s monitor
+# Have fun!
 
 ---
 
@@ -346,5 +500,8 @@ async fn main(_spawner: Spawner) -> ! {
 * Don't hesitate to ask
 * Find us at the Hakkaatachi assembly
 * Join our Matrix room [#hakkaatachi-39c3:matrix.org](https://matrix.to/#/#hakkaatachi-39c3:matrix.org)
+* Explore the Rust Embedded community
+    * <https://rust-lang.org/what/embedded/>
+    * <https://github.com/rust-embedded>
 
-<img width="250" src="/c3nav-hakkaatachi.png" />
+<img width="200" src="/c3nav-hakkaatachi.png" />
