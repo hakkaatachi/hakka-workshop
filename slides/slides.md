@@ -504,4 +504,4 @@ layout: section
     * <https://rust-lang.org/what/embedded/>
     * <https://github.com/rust-embedded>
 
-<img width="200" src="/c3nav-hakkaatachi.png" />
+<img width="200" src="/c3hub-sos-introduction.svg" />
