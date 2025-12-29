@@ -385,6 +385,60 @@ little different.
 
 ---
 
+# Anatomy of an ESP32-C3 GPIO pin
+
+<img width="450" src="/esp32-c3-gpio.png" />
+
+---
+
+# And which one is on?
+
+* This depents on how you connect the LED
+* There are different commonly used ways to control an LED from a microcontroller pin
+
+<img width="400" src="/hakkaa-leds.png" />
+
+---
+
+# Switch abstraction
+
+* Wouldn't it be great switch the LED just on an off?
+* Abstract the GPIO output pin to a switch for the LED
+* Done for the Hakkaa board with `LowActiveSwitch` in `src/switch.rs`
+* Define a wrapper struct
+    ```rust
+    pub struct LowActiveSwitch<'a> {
+        inner: Output<'a>,
+    }
+    ```
+
+---
+
+# Switch abstraction
+
+* Provide instantating from an ouput pin and swithing operations
+```rust {all|1,17|2-5|6-10|11-15|all}
+impl<'a> LowActiveSwitch<'a> {    /// Creates a new `LowActiveSwitch` from the given output.
+    pub fn new(output: Output<'a>) -> Self {
+        Self { inner: output }
+    }
+
+    /// Turns the output on.
+    pub fn switch_off(&mut self) {
+        self.inner.set_high();
+    }
+
+    /// Turns the output off.
+    pub fn switch_on(&mut self) {
+        self.inner.set_low();
+    }
+
+    // ...
+}
+```
+
+---
+
 # Time on a microcontroller
 
 * Microcontrollers count ticks
@@ -450,7 +504,7 @@ layout: section
 
 ---
 
-# Blinky time!
+# Blinky for the Hakkaa board
 
 ```rust {all|1-4|6|8-9,20|10|11|12|14-19|15-16|17-18|all}
 use embassy_executor::Spawner;
